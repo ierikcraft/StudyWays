@@ -1,5 +1,17 @@
-import { db } from './firebase.js';
-import { ref, set, get, push, remove, child, update } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-database.js";
+// Los exámenes en la nube se guardan a través de /api/datos, que usa la sesión del servidor. Antes se escribía
+// la Realtime Database desde aquí con el id de la URL y cualquiera podía leer o borrar lo de otra persona.
+// Los exámenes locales (localStorage) siguen igual.
+async function remote(op, args = {}) {
+    const resp = await fetch('/api/datos', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op, ...args })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw Object.assign(new Error(data.error || ('Error ' + resp.status)), { status: resp.status });
+    return data;
+}
 
 function safeJsonParse(str, fallback) {
     if (!str) return fallback;
@@ -27,32 +39,8 @@ export async function listExams(uid) {
 
     let fbExams = [];
     try {
-        const snapshot = await get(ref(db, `users/${uid}/exams`));
-        if (snapshot.exists()) {
-            const data = snapshot.val();
-            
-            const updates = {};
-            let needsMigration = false;
-            
-            fbExams = Object.keys(data).map(key => {
-                const exam = { id: key, ...data[key], isLocal: false };
-                
-                // Migrate PDFs to new location so they don't slow down future exam listings
-                if (exam.pdfs) {
-                    updates[`users/${uid}/exam_pdfs/${key}`] = exam.pdfs;
-                    updates[`users/${uid}/exams/${key}/pdfs`] = null;
-                    delete exam.pdfs;
-                    needsMigration = true;
-                }
-                
-                return exam;
-            });
-            
-            if (needsMigration) {
-                // Run migration in background
-                update(ref(db), updates).catch(err => console.error("Migration error:", err));
-            }
-        }
+        const { items } = await remote('listExams');
+        fbExams = items.map(exam => ({ ...exam, isLocal: false }));
     } catch (err) {
         console.error("Error fetching exams from Firebase:", err);
     }
@@ -75,12 +63,8 @@ export async function listExams(uid) {
 export async function createExam(uid, { emoji = '📘', title = 'Nuevo examen' } = {}) {
     ensureArg(uid, 'uid');
 
-    // Write exclusively to Firebase
-    const newExamRef = push(ref(db, `users/${uid}/exams`));
-    const examData = { emoji, title, createdAt: Date.now() };
-    await set(newExamRef, examData);
-
-    return { id: newExamRef.key, ...examData, isLocal: false };
+    const { exam } = await remote('createExam', { emoji, title });
+    return { ...exam, isLocal: false };
 }
 
 export async function deleteExam(uid, examId) {
@@ -96,10 +80,7 @@ export async function deleteExam(uid, examId) {
         writeLocalExams(uid, filtered);
         localStorage.removeItem(sessionsKey(uid, examId));
     } else {
-        // Delete from Firebase
-        await remove(ref(db, `users/${uid}/exams/${examId}`));
-        await remove(ref(db, `users/${uid}/sessions/${examId}`));
-        await remove(ref(db, `users/${uid}/exam_pdfs/${examId}`));
+        await remote('deleteExam', { examId });
     }
 }
 
@@ -119,9 +100,8 @@ export async function saveSession(uid, examId, data) {
         obj[session.id] = session;
         localStorage.setItem(key, JSON.stringify(obj));
     } else {
-        const newSessionRef = push(ref(db, `users/${uid}/sessions/${examId}`));
-        await set(newSessionRef, session);
-        session.id = newSessionRef.key;
+        const saved = await remote('saveSession', { examId, data });
+        return saved.session;
     }
 
     return session;
@@ -145,11 +125,8 @@ export async function loadSessions(uid, examId) {
     let fbSessions = [];
     if (!isLocal) {
         try {
-            const snapshot = await get(ref(db, `users/${uid}/sessions/${examId}`));
-            if (snapshot.exists()) {
-                const data = snapshot.val();
-                fbSessions = Object.keys(data).map(key => ({ id: key, ...data[key], isLocal: false }));
-            }
+            const { items } = await remote('loadSessions', { examId });
+            fbSessions = items.map(s => ({ ...s, isLocal: false }));
         } catch (err) {
             console.error("Error fetching sessions from Firebase:", err);
         }
@@ -176,7 +153,7 @@ export async function deleteSession(uid, examId, sessionId) {
             localStorage.setItem(key, JSON.stringify(obj));
         }
     } else {
-        await remove(ref(db, `users/${uid}/sessions/${examId}/${sessionId}`));
+        await remote('deleteSession', { examId, sessionId });
     }
 }
 
@@ -188,7 +165,7 @@ export async function clearHistory(uid, examId) {
     if (isLocal) {
         localStorage.removeItem(sessionsKey(uid, examId));
     } else {
-        await remove(ref(db, `users/${uid}/sessions/${examId}`));
+        await remote('clearHistory', { examId });
     }
 }
 
@@ -211,11 +188,8 @@ export async function savePdfToExam(uid, examId, pdfName, base64) {
         return null;
     }
 
-    const newPdfRef = push(ref(db, `users/${uid}/exam_pdfs/${examId}`));
-    const pdfData = { name: pdfName, value: base64, createdAt: Date.now() };
-    await set(newPdfRef, pdfData);
-
-    return { id: newPdfRef.key, ...pdfData };
+    const { pdf } = await remote('savePdf', { examId, name: pdfName, value: base64 });
+    return pdf;
 }
 
 export async function loadPdfsForExam(uid, examId) {
@@ -227,16 +201,7 @@ export async function loadPdfsForExam(uid, examId) {
 
     let pdfs = [];
     try {
-        let snapshot = await get(ref(db, `users/${uid}/exam_pdfs/${examId}`));
-        
-        if (!snapshot.exists()) {
-            snapshot = await get(ref(db, `users/${uid}/exams/${examId}/pdfs`));
-        }
-
-        if (snapshot.exists()) {
-            const data = snapshot.val();
-            pdfs = Object.keys(data).map(key => ({ id: key, ...data[key] }));
-        }
+        pdfs = (await remote('loadPdfs', { examId })).items;
     } catch (err) {
         console.error("Error fetching pdfs from Firebase:", err);
     }
@@ -251,8 +216,7 @@ export async function removePdfFromExam(uid, examId, pdfId) {
     const isLocal = readLocalExams(uid).some(e => String(e.id) === String(examId));
     if (isLocal) return;
 
-    await remove(ref(db, `users/${uid}/exam_pdfs/${examId}/${pdfId}`));
-    await remove(ref(db, `users/${uid}/exams/${examId}/pdfs/${pdfId}`));
+    await remote('removePdf', { examId, pdfId });
 }
 
 
@@ -269,7 +233,7 @@ export async function saveForcedTest(uid, testState) {
     }
 
     try {
-        await set(ref(db, `users/${uid}/active_forced_test`), enriched);
+        await remote('saveForced', { state: enriched });
     } catch (err) {
         console.error('Error saving forced test to Firebase:', err);
     }
@@ -279,10 +243,7 @@ export async function loadForcedTest(uid) {
     ensureArg(uid, 'uid');
     let cloudState = null;
     try {
-        const snapshot = await get(ref(db, `users/${uid}/active_forced_test`));
-        if (snapshot.exists()) {
-            cloudState = snapshot.val();
-        }
+        cloudState = (await remote('loadForced')).state;
     } catch (err) {
         console.error('Error loading forced test from Firebase:', err);
     }
@@ -300,7 +261,7 @@ export async function clearForcedTest(uid) {
     ensureArg(uid, 'uid');
     localStorage.removeItem(forcedTestKey(uid));
     try {
-        await remove(ref(db, `users/${uid}/active_forced_test`));
+        await remote('clearForced');
     } catch (err) {
         console.error('Error removing forced test from Firebase:', err);
     }

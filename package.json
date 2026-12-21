@@ -1,0 +1,8 @@
+{
+  "name": "studyways",
+  "private": true,
+  "description": "StudyWays: funciones de Vercel (api/)",
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}

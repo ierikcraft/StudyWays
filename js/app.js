@@ -1,7 +1,7 @@
 import * as api from './api.js?v=17';
-import * as storage from './storage.js?v=17';
+import * as storage from './storage.js?v=18';
 import * as ui from './ui.js?v=17';
-import * as auth from './auth.js?v=17';
+import * as auth from './auth.js?v=18';
 import * as pdfUtils from './pdf_utils.js?v=17';
 
 let flashcardCount = 5;
@@ -155,17 +155,18 @@ function initApp() {
     }
 
     // Check Auth
-    let user = auth.getUser();
-    if (!user) {
-        user = auth.handleAuthCallback();
-    }
-
-    if (user) {
-        currentUser = user;
-        showApp(user);
-    } else {
+    // La sesión la confirma el servidor (/api/sesion); ya no vale lo que venga en la URL.
+    auth.currentUser().then((user) => {
+        if (user) {
+            currentUser = user;
+            showApp(user);
+        } else {
+            showLanding();
+        }
+    }).catch((err) => {
         showLanding();
-    }
+        showCustomAlert(err.message || 'No se pudo iniciar sesión.', '🔒');
+    });
 
     // Auth Actions
     document.getElementById('btn-login').addEventListener('click', auth.login);
