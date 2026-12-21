@@ -10,6 +10,8 @@ const SYSTEM_PROMPT_IMAGE_TO_TEXT = `Eres un sistema de OCR para apuntes de estu
 
 // Orígenes permitidos (además del propio dominio de despliegue de Vercel)
 const ALLOWED_ORIGINS = [
+    'https://www.studyways.xyz',
+    'https://studyways.xyz',
     'https://studyways.erikhub.com',
     'http://localhost:3000'
 ];

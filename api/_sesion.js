@@ -25,7 +25,7 @@ if (!admin.apps.length) {
 }
 const db = admin.apps.length ? admin.database() : null;
 
-const ORIGINS = ['https://studyways.erikhub.com', ...String(process.env.STUDYWAYS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)];
+const ORIGINS = ['https://www.studyways.xyz', 'https://studyways.xyz', 'https://studyways.erikhub.com', ...String(process.env.STUDYWAYS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)];
 const COOKIE = '__Host-studyways';
 const SESSION_MS = 30 * 24 * 3600e3;
 const AUD = 'studyways';

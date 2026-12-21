@@ -11,6 +11,8 @@ const POLLINATIONS_DEFAULT_KEY = 'sk_8S7OMOdZw5eolrik71nWiQ6RlNcX7QOV';
 const POLLINATIONS_MODEL = 'openai/gpt-5.4-nano';
 
 const ALLOWED_ORIGINS = [
+    'https://www.studyways.xyz',
+    'https://studyways.xyz',
     'https://studyways.erikhub.com',
     'http://localhost:3000'
 ];
