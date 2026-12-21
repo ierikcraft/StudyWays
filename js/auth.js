@@ -4,6 +4,9 @@
 // servidor lo comprueba (/api/sesion) y abre la sesión en una cookie HttpOnly.
 const STATE_KEY = 'studyways_login_state';
 const ACCOUNT = 'https://account.erikhub.com/index.html';
+// El `state` se guarda en localStorage, que va por dominio: el login empieza y acaba siempre en el mismo sitio.
+const HOME = 'https://www.studyways.xyz';
+const atHome = () => window.location.origin === HOME || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 
 async function call(method, body) {
     const resp = await fetch('/api/sesion', {
@@ -20,6 +23,10 @@ async function call(method, body) {
 const toUser = (u) => ({ id: String(u.id), name: u.name || 'Usuario' });
 
 export function login() {
+    if (!atHome()) {
+        window.location.href = HOME + '/index.html?entrar=1';
+        return;
+    }
     const bytes = new Uint8Array(24);
     crypto.getRandomValues(bytes);
     const state = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -40,6 +47,17 @@ export async function currentUser() {
     localStorage.removeItem('studyways_user'); // sesión antigua, ya no vale
     const params = new URLSearchParams(window.location.search);
     const rtk = params.get('rtk');
+    if (rtk && !atHome()) {
+        // Vuelta de OrbytAccount a otro dominio: se sigue en el que guardó el state.
+        window.location.replace(HOME + '/index.html' + window.location.search);
+        return new Promise(() => {});
+    }
+    if (params.get('entrar') === '1') {
+        params.delete('entrar');
+        const qs = params.toString();
+        window.history.replaceState({}, document.title, window.location.pathname + (qs ? '?' + qs : ''));
+        try { const u = toUser((await call('GET')).user); return u; } catch (_) { login(); return new Promise(() => {}); }
+    }
     const fromLink = rtk || params.get('id') || params.get('error');
     if (fromLink) {
         ['id', 'name', 'email', 'mail', 'verified', 'rtk', 'token', 'state', 'from', 'error'].forEach((k) => params.delete(k));

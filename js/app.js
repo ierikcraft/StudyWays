@@ -1,7 +1,7 @@
 import * as api from './api.js?v=17';
 import * as storage from './storage.js?v=18';
 import * as ui from './ui.js?v=17';
-import * as auth from './auth.js?v=18';
+import * as auth from './auth.js?v=19';
 import * as pdfUtils from './pdf_utils.js?v=17';
 
 let flashcardCount = 5;
