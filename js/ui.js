@@ -1,4 +1,4 @@
-import { locale } from './i18n.js?v=20';
+import { locale, t } from './i18n.js?v=21';
 function stopActiveSpeech() {
     if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         try {
@@ -633,13 +633,16 @@ export function renderHistoryItem(session, onClick) {
     if (session.type === 'test') typeLabel = '🧪 Test';
 
     const origText = session.originalText || '';
-    const previewText = session.type === 'flashcard'
+    let previewText = session.type === 'flashcard'
         ? `${(session.content || []).length || 0} tarjetas`
         : session.type === 'test'
             ? `${session.content && session.content.score !== undefined ? session.content.score + '% — ' + (session.content.correctCount || 0) + '/' + (session.content.total || session.content.questions?.length || '?') : (session.meta && session.meta.count ? session.meta.count + ' preguntas' : (origText ? origText.substring(0, 30) + '...' : 'Test interactivo'))}`
             : session.type === 'audio-summary'
                 ? (session.content ? session.content.substring(0, 50) + '...' : '')
                 : origText ? origText.substring(0, 30) + '...' : '';
+
+    // El resumen de tarjetas o preguntas es texto de la app (el resto de la vista previa son apuntes).
+    if (session.type === 'flashcard' || session.type === 'test') previewText = t(previewText);
 
     item.innerHTML = `
         <div class="history-info">

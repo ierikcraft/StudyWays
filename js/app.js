@@ -1,7 +1,7 @@
-import { start as startI18n, t } from './i18n.js?v=20';
+import { start as startI18n, t } from './i18n.js?v=21';
 import * as api from './api.js?v=20';
 import * as storage from './storage.js?v=18';
-import * as ui from './ui.js?v=20';
+import * as ui from './ui.js?v=21';
 import * as auth from './auth.js?v=19';
 import * as pdfUtils from './pdf_utils.js?v=17';
 

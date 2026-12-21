@@ -1,4 +1,4 @@
-import { langName } from './i18n.js?v=20';
+import { langName } from './i18n.js?v=21';
 // js/api.js
 
 // Endpoint serverless de Vercel (SambaNova Cloud como principal + fallback garantizado a Pollinations)
