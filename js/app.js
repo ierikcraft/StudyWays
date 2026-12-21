@@ -1,8 +1,12 @@
-import * as api from './api.js?v=17';
+import { start as startI18n, t } from './i18n.js?v=20';
+import * as api from './api.js?v=20';
 import * as storage from './storage.js?v=18';
-import * as ui from './ui.js?v=17';
+import * as ui from './ui.js?v=20';
 import * as auth from './auth.js?v=19';
 import * as pdfUtils from './pdf_utils.js?v=17';
+
+// Idioma del navegador: traduce la página y lo que se añada después (ver i18n.js).
+startI18n();
 
 let flashcardCount = 5;
 let chatHistory = [];
@@ -576,7 +580,7 @@ function closeCreateExamModal() {
 async function saveNewExam() {
     if (!currentUser) return showCustomAlert('Debes iniciar sesión para crear un examen.', '🔒');
     const emoji = ui.elements.examEmojiInput.value.trim() || '📘';
-    const title = ui.elements.examTitleInput.value.trim() || 'Nuevo examen';
+    const title = ui.elements.examTitleInput.value.trim() || t('Nuevo examen');
     const exam = await storage.createExam(currentUser.id, { emoji, title });
     closeCreateExamModal();
     await refreshExamsList();
@@ -712,7 +716,7 @@ async function renderNotebooksDashboard() {
             card.innerHTML = `
                 <div style="font-size:1.2rem; margin-right:0.5rem;">${exam.emoji || '📘'}</div>
                 <div style="display:flex; flex-direction:column;">
-                    <strong>${exam.title}</strong>
+                    <strong translate="no">${exam.title}</strong>
                     <small style="color:var(--text-muted);">Creado: ${new Date(exam.createdAt || Date.now()).toLocaleDateString()}</small>
                 </div>
             `;
@@ -861,7 +865,7 @@ function explainFlashcard(text, card) {
     ui.renderChatInterface(handleChatMessage);
     
     // Automatically send a question about the flashcard
-    const question = `Explica me esta pregunta y respuesta:\n\nPregunta: ${card.question}\n\nRespuesta: ${card.answer}`;
+    const question = `${t('Explícame esta pregunta y respuesta:')}\n\n${t('Pregunta:')} ${card.question}\n\n${t('Respuesta:')} ${card.answer}`;
     
     // Send the message after a small delay to ensure UI is ready
     setTimeout(() => {
@@ -974,14 +978,14 @@ async function handleFilesUpload(files) {
             if (pdfUtils.isImageFile(file)) {
                 const imageDataUrl = await pdfUtils.imageFileToDataUrl(file);
                 text = await api.imageToText(imageDataUrl);
-                if (!text || !text.trim()) throw new Error('no se detectó texto');
+                if (!text || !text.trim()) throw new Error(t('no se detectó texto'));
                 base64 = pdfUtils.textToDataUrl(text);
             } else if (pdfUtils.isPdfFile(file)) {
                 base64 = await pdfUtils.fileToBase64(file);
                 text = await pdfUtils.extractTextFromPDF(file);
-                if (!text || !text.trim()) throw new Error('el PDF no contiene texto seleccionable');
+                if (!text || !text.trim()) throw new Error(t('el PDF no contiene texto seleccionable'));
             } else {
-                throw new Error('formato no soportado (sube PDF o imágenes)');
+                throw new Error(t('formato no soportado (sube PDF o imágenes)'));
             }
 
             let id = Date.now() + Math.random();
@@ -1497,7 +1501,7 @@ async function openForcedTestPicker() {
             item.innerHTML = `
                 <div class="ft-exam-pick-emoji">${exam.emoji || '📘'}</div>
                 <div class="ft-exam-pick-info">
-                    <strong class="ft-exam-pick-title">${exam.title}</strong>
+                    <strong class="ft-exam-pick-title" translate="no">${exam.title}</strong>
                     <span class="ft-exam-pick-status">${pdfCount > 0 ? `📄 ${pdfCount} archivo(s) detectado(s)` : '⚠️ Sin documentos subidos'}</span>
                 </div>
                 <span class="ft-exam-pick-arrow">›</span>
@@ -1768,7 +1772,9 @@ function renderForcedTestQuestion() {
     currentQuestionStep = currentQ;
 
     document.getElementById('ft-q-num').textContent = `Pregunta ${(activeForcedTest.totalAnswered || 0) + 1}`;
-    document.getElementById('ft-q-text').textContent = currentQ.question;
+    const qText = document.getElementById('ft-q-text');
+    qText.setAttribute('translate', 'no'); // la pregunta es contenido, no se traduce
+    qText.textContent = currentQ.question;
 
     // Feedback box hide
     const feedbackBox = document.getElementById('ft-feedback-box');

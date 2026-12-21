@@ -1,3 +1,4 @@
+import { langName } from './i18n.js?v=20';
 // js/api.js
 
 // Endpoint serverless de Vercel (SambaNova Cloud como principal + fallback garantizado a Pollinations)
@@ -17,7 +18,7 @@ Just provide the summary text, nothing else.`;
 const SYSTEM_PROMPT_EXPERT_ADVICE = `Eres un experto tutor académico. El usuario acaba de completar un test. 
 Se te proporcionará el texto de estudio original, las preguntas que el usuario ha fallado y qué respondió incorrectamente.
 Tu tarea es analizar los fallos y darle un consejo amable, directo y estructurado de qué partes o temas específicos del texto debería repasar más a fondo.
-Da indicaciones claras. Responde en español y formatéalo en markdown con bullet points.`;
+Da indicaciones claras. Responde en ${langName} y formatéalo en markdown con bullet points.`;
 
 const SYSTEM_PROMPT_FLASHCARDS = (count) => `You are a helpful study assistant. Your task is to generate exactly ${count} flashcards from the provided text.
 The output format MUST be strictly:

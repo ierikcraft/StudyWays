@@ -1,3 +1,4 @@
+import { locale } from './i18n.js?v=20';
 function stopActiveSpeech() {
     if ('speechSynthesis' in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         try {
@@ -114,7 +115,7 @@ function setupAudioControls(summaryText) {
             } else {
                 window.speechSynthesis.cancel();
                 const utterance = new SpeechSynthesisUtterance(summaryText);
-                utterance.lang = 'es-ES';
+                utterance.lang = locale;
                 utterance.rate = 0.95;
                 utterance.pitch = 1;
 
@@ -335,7 +336,7 @@ export function renderTest(questions, onComplete, opts = {}) {
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <div>
                     <div class="test-step">Pregunta ${i + 1} de ${qs.length}</div>
-                    <h3 style="margin-top:0.25rem;">${q.question}</h3>
+                    <h3 style="margin-top:0.25rem;" translate="no">${q.question}</h3>
                 </div>
                 <div style="min-width:80px; text-align:center; color:var(--text-muted);">Progreso<br><strong>${i + 1}/${qs.length}</strong></div>
             </div>
@@ -347,6 +348,7 @@ export function renderTest(questions, onComplete, opts = {}) {
             const btn = document.createElement('button');
             btn.className = 'btn secondary';
             btn.textContent = opt.text;
+            btn.setAttribute('translate', 'no');
             btn.style.textAlign = 'left';
             if (answers[i] && answers[i].selected === oi) {
                 btn.style.backgroundColor = answers[i].correct ? '#16a34a' : '#ef4444';
@@ -613,6 +615,7 @@ export function appendChatMessage(role, text) {
 
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${role} fade-in`;
+    bubble.setAttribute('translate', 'no'); // mensajes del usuario y de la IA
     bubble.textContent = text;
     container.appendChild(bubble);
     container.scrollTop = container.scrollHeight;
@@ -671,7 +674,7 @@ export function renderExamItem(exam, onSelect) {
     item.innerHTML = `
         <div style="font-size:1.1rem; width:28px; text-align:center;">${exam.emoji || '📘'}</div>
         <div class="exam-meta">
-            <strong>${exam.title}</strong>
+            <strong translate="no">${exam.title}</strong>
             <div style="font-size:0.75rem; color:var(--text-muted);">Creado: ${new Date(exam.createdAt || Date.now()).toLocaleDateString()}</div>
         </div>
         <button class="delete-exam" data-id="${exam.id}" title="Eliminar cuaderno" style="margin-left:auto;">×</button>
